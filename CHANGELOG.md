@@ -1,5 +1,9 @@
 # Change Log
 
+## 0.8.4 - 2026-12-04
+
+- Fixed: Validate the CSRF token for every HTTP method except GET, HEAD, OPTIONS and TRACE. Requests with custom methods such as PURGE, including those set with `_METHOD`, now need a valid token.
+
 ## 2016-08-14
 
 Now supports "persistence mode", to persist a single CSRF name/value pair throughout the life of a user's session.  Added the following methods:

@@ -142,8 +142,8 @@ class Guard
     {
         $this->validateStorage();
 
-        // Validate POST, PUT, DELETE, PATCH requests
-        if (in_array($request->getMethod(), ['POST', 'PUT', 'DELETE', 'PATCH'])) {
+        // Validate all requests except GET, HEAD, OPTIONS and TRACE
+        if (!in_array(strtoupper($request->getMethod()), ['GET', 'HEAD', 'OPTIONS', 'TRACE'], true)) {
             $body = $request->getParsedBody();
             $body = $body ? (array)$body : [];
             $name = isset($body[$this->prefix . '_name']) ? $body[$this->prefix . '_name'] : false;

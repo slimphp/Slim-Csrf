@@ -134,6 +134,68 @@ class CsrfTest extends \PHPUnit_Framework_TestCase
         $this->assertEquals(400, $newResponse->getStatusCode());
     }
 
+    public function unsafeMethodProvider()
+    {
+        return [['PURGE'], ['LINK'], ['COPY']];
+    }
+
+    /**
+     * @dataProvider unsafeMethodProvider
+     */
+    public function testUnsafeMethodWithoutTokenFails($method)
+    {
+        $storage = [];
+        $request = $this->request
+                        ->withMethod($method)
+                        ->withParsedBody(['email' => 'attacker@example.com']);
+        $next = function ($req, $res) {
+            return $res;
+        };
+        $mw = new Guard('csrf', $storage);
+        $newResponse = $mw($request, $this->response, $next);
+
+        $this->assertEquals(400, $newResponse->getStatusCode());
+    }
+
+    public function testMethodOverrideToCustomMethodWithoutTokenFails()
+    {
+        $storage = [];
+        $uri = Uri::createFromString('https://example.com:443/foo/bar');
+        $headers = new Headers();
+        $body = new Body(fopen('php://temp', 'r+'));
+        $request = (new Request('POST', $uri, $headers, [], Environment::mock()->all(), $body))
+                        ->withParsedBody(['_METHOD' => 'PURGE', 'email' => 'attacker@example.com']);
+        $next = function ($req, $res) {
+            return $res;
+        };
+        $mw = new Guard('csrf', $storage);
+        $newResponse = $mw($request, $this->response, $next);
+
+        $this->assertEquals('PURGE', $request->getMethod());
+        $this->assertEquals(400, $newResponse->getStatusCode());
+    }
+
+    public function safeMethodProvider()
+    {
+        return [['GET'], ['HEAD'], ['OPTIONS'], ['TRACE']];
+    }
+
+    /**
+     * @dataProvider safeMethodProvider
+     */
+    public function testSafeMethodWithoutTokenPasses($method)
+    {
+        $storage = [];
+        $request = $this->request->withMethod($method);
+        $next = function ($req, $res) {
+            return $res;
+        };
+        $mw = new Guard('csrf', $storage);
+        $newResponse = $mw($request, $this->response, $next);
+
+        $this->assertEquals(200, $newResponse->getStatusCode());
+    }
+
     public function testExternalStorageOfAnArrayAccessPersists()
     {
         $storage = new \ArrayObject();
