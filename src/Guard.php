@@ -40,6 +40,7 @@ use function reset;
 use function rtrim;
 use function session_status;
 use function strlen;
+use function strtoupper;
 use function substr;
 use function uniqid;
 
@@ -452,7 +453,7 @@ class Guard implements MiddlewareInterface
             $value = $request->getHeader($this->getTokenValueKey())[0] ?? null;
         }
 
-        if (in_array($request->getMethod(), ['POST', 'PUT', 'DELETE', 'PATCH'])) {
+        if (!in_array(strtoupper($request->getMethod()), ['GET', 'HEAD', 'OPTIONS', 'QUERY', 'TRACE'], true)) {
             $isValid = $this->validateToken((string) $name, (string) $value);
             if ($isValid && !$this->persistentTokenMode) {
                 // successfully validated token, so delete it if not in persistentTokenMode
@@ -464,7 +465,7 @@ class Guard implements MiddlewareInterface
                 return $this->handleFailure($request, $handler);
             }
         } else {
-            // Method is GET/OPTIONS/HEAD/etc, so do not accept the token in the body of this request
+            // Method is GET/HEAD/OPTIONS/QUERY/TRACE, so do not accept the token in the body of this request
             if ($name !== null) {
                 $this->enforceStorageLimit();
                 return $this->handleFailure($request, $handler);

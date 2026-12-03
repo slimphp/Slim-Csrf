@@ -4,6 +4,10 @@ See https://github.com/slimphp/Slim-Csrf/releases for a full list
 
 ## Next
 
+## 1.5.2
+
+- Fixed: Validate the CSRF token for every HTTP method except GET, HEAD, OPTIONS, QUERY and TRACE. Requests with custom methods such as PURGE, or lower-case method names, now need a valid token.
+
 ## 1.5.1
 
 - Added: Support for PHP 8.4 and 8.5
