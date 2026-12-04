@@ -491,6 +491,64 @@ class GuardTest extends TestCase
         self::assertSame(1, $failureHandlerCalled);
     }
 
+    public static function unsafeMethodProvider(): array
+    {
+        return [['PURGE'], ['LINK'], ['COPY'], ['post'], ['Delete']];
+    }
+
+    /**
+     * @dataProvider unsafeMethodProvider
+     */
+    public function testUnsafeMethodWithoutTokenFails(string $method)
+    {
+        $storage = [];
+        $failureHandlerCalled = 0;
+        $failureHandler = function () use (&$failureHandlerCalled) {
+            $failureHandlerCalled++;
+            return $this->createMock(ResponseInterface::class);
+        };
+
+        $mw = new Guard($this->createMock(ResponseFactoryInterface::class), 'test', $storage, $failureHandler);
+
+        $request = $this->createMock(ServerRequestInterface::class);
+        $request->method('getMethod')->willReturn($method);
+        $request->method('getParsedBody')->willReturn(['email' => 'attacker@example.com']);
+        $request->method('getHeader')->willReturn([]);
+        $request->method('withAttribute')->willReturn($request);
+
+        $requestHandler = $this->createMock(RequestHandlerInterface::class);
+        $requestHandler->expects($this->never())->method('handle');
+
+        $mw->process($request, $requestHandler);
+        self::assertSame(1, $failureHandlerCalled);
+    }
+
+    public static function safeMethodProvider(): array
+    {
+        return [['GET'], ['HEAD'], ['OPTIONS'], ['QUERY'], ['TRACE'], ['get'], ['query']];
+    }
+
+    /**
+     * @dataProvider safeMethodProvider
+     */
+    public function testSafeMethodWithoutTokenPasses(string $method)
+    {
+        $storage = [];
+        $mw = new Guard($this->createMock(ResponseFactoryInterface::class), 'test', $storage);
+
+        $request = $this->createMock(ServerRequestInterface::class);
+        $request->method('getMethod')->willReturn($method);
+        $request->method('getParsedBody')->willReturn(null);
+        $request->method('getHeader')->willReturn([]);
+        $request->method('withAttribute')->willReturn($request);
+
+        $response = $this->createMock(ResponseInterface::class);
+        $requestHandler = $this->createMock(RequestHandlerInterface::class);
+        $requestHandler->expects($this->once())->method('handle')->willReturn($response);
+
+        self::assertSame($response, $mw->process($request, $requestHandler));
+    }
+
     public function testProcessAppendsNewTokensWhenPersistentTokenModeIsOff()
     {
         $storage = [];
